@@ -161,13 +161,47 @@ td.sc .mdc{font-weight:700;letter-spacing:.03em;font-size:12px}
 tr.mdnew td{background:#fff7ed}
 tr.mdnew .mdc{border-color:var(--ln2);background-color:#fff;color:var(--tx)}
 .mdb{height:30px;min-width:30px;padding:0 8px;font-size:15px;font-weight:600}
+.nti{width:100%;min-width:150px;height:34px;padding:6px 8px;border:1px solid transparent;background:transparent;border-radius:3px;font:inherit;color:inherit;text-align:center;resize:none;overflow:hidden;line-height:20px}
+.nti:hover{border-color:var(--ln2);background:#fff}
+.nti:focus{border-color:var(--ac);background:#fff;height:64px;overflow-y:auto;text-align:left}
+.nti:disabled{cursor:default}
+body.viewer .nti{pointer-events:none;border-color:transparent!important;background:transparent!important}
+#kr{display:contents}
+#kr.row{display:flex;align-items:stretch;gap:8px;padding:10px 16px 0;flex:none}
+#kr.row #cards{flex:1;min-width:0;padding:0}
+#kr.row #upd{flex:none;width:300px;display:grid;grid-template-columns:1fr auto;align-content:center;align-items:center;gap:5px 8px;padding:7px 12px 8px;background:#fff;border:1px solid var(--ln);border-radius:5px}
+#kr.row #upd .lbl{grid-column:1;grid-row:1;font-size:10px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--mu)}
+#kr.row #upd .cnt{grid-column:2;grid-row:1;margin:0;font-size:11px;text-align:right;font-variant-numeric:tabular-nums}
+#kr.row #upd .seg{grid-column:1/-1;grid-row:2;display:flex}
+#kr.row #upd .seg button{flex:1;height:26px;padding:0 6px;font-size:12px;white-space:nowrap}
+#kr.row #upd .seg b{margin-left:5px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--mu)}
+#kr.row #upd .seg button.on b{color:#b2431f}
+#kr.row #upd .lk{grid-column:1/-1;margin:0;height:24px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:760px){#kr.row{flex-direction:column;padding:10px 12px 0}#kr.row #upd{width:auto;justify-content:flex-start}}
+#siteSel{min-width:150px;font-weight:600}
 #mdmenu{position:fixed;z-index:30;background:#fff;border:1px solid var(--ln2);border-radius:4px;box-shadow:0 6px 18px #0002;display:flex;flex-direction:column;padding:4px}
 #mdmenu button{height:32px;border:0;justify-content:flex-start;padding:0 12px;white-space:nowrap;border-radius:3px;background:transparent}
 #mdmenu button:hover{background:#f3f4f6}
 </style></head><body>
-<div id="app"><aside><div class="brand"><img class="logo" id="lg" alt="Logo Makkuraga Grup"><div><h1>PM MONITORING</h1><div class="tag">Makkuraga Grup</div></div></div><nav id="tabs"></nav></aside><main><div class="top"><div class="tl"><button id="mt" title="Perkecil / perbesar menu" onclick="document.body.classList.toggle('mini');try{localStorage.setItem('pmMini',document.body.classList.contains('mini')?'1':'')}catch(e){}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div id="ttl"></div></div><div class="tools"><input id="q" placeholder="Cari ID / tipe / lokasi" oninput="draw()"><span id="net" class="net"></span><button id="png" onclick="exportPNG()" title="Unduh gambar HD unit yang jadwal PM sudah lewat (Overdue) untuk dikirim ke grup WA">Unduh PNG</button><button id="rf" onclick="refreshNow()">Refresh</button></div></div><div id="cards"></div><div id="upd"></div><div class="w"><table id="t"></table></div></main></div>
+<div id="app"><aside><div class="brand"><img class="logo" id="lg" alt="Logo Makkuraga Grup"><div><h1>PM MONITORING</h1><div class="tag">Makkuraga Grup</div></div></div><nav id="tabs"></nav></aside><main><div class="top"><div class="tl"><button id="mt" title="Perkecil / perbesar menu" onclick="document.body.classList.toggle('mini');try{localStorage.setItem('pmMini',document.body.classList.contains('mini')?'1':'')}catch(e){}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div id="ttl"></div></div><div class="tools"><select id="siteSel" title="Pilih site" onchange="setSite(this.value)"><option value="">SEMUA SITE</option></select><input id="q" placeholder="Cari ID / tipe / lokasi" oninput="draw()"><span id="net" class="net"></span><button id="png" onclick="exportPNG()" title="Unduh gambar HD unit yang jadwal PM sudah lewat (Overdue) untuk dikirim ke grup WA">Unduh PNG</button><button id="rf" onclick="refreshNow()">Refresh</button></div></div><div id="kr"><div id="cards"></div><div id="upd"></div></div><div class="w"><table id="t"></table></div></main></div>
 <div id="m"><div id="f"></div></div>
 <script>
+const UP=v=>String(v==null?'':v).toUpperCase();
+/* ===== SITE: tampilan dibatasi ke site yang dipilih (filter tampilan, bukan keamanan server) ===== */
+let SITE='';try{SITE=(localStorage.getItem('pmSite')||'').toUpperCase()}catch(e){}
+const siteOk=l=>!SITE||String(l==null?'':l).trim().toUpperCase()===SITE,
+ RW=kk=>((D&&D.rows||{})[kk]||[]).filter(r=>siteOk(r[C[kk].lok])),
+ siteIdSet=()=>{const s=new Set();['DT','AB','LV','HR'].forEach(kk=>RW(kk).forEach(r=>s.add(SN[kk]+'|'+String(r[C[kk].id]).trim())));return s};
+function setSiteQuiet(v){SITE=String(v||'').toUpperCase();try{localStorage.setItem('pmSite',SITE)}catch(e){}}
+function setSite(v){setSiteQuiet(v);f=-1;uf='';draw()}
+let _sg=null;
+function fillSites(){
+ if(!D)return;const s=new Set();
+ ['DT','AB','LV','HR'].forEach(kk=>((D.rows||{})[kk]||[]).forEach(r=>{const l=String(r[C[kk].lok]==null?'':r[C[kk].lok]).trim().toUpperCase();if(l&&l!='?')s.add(l)}));
+ if(SITE)s.add(SITE);
+ const a=[...s].sort(),sig=a.join('|'),els=['siteSel','authSite'].map(i=>document.getElementById(i)).filter(Boolean);
+ if(sig!==_sg){_sg=sig;const h='<option value="">SEMUA SITE</option>'+a.map(x=>`<option value="${x}">${x}</option>`).join('');els.forEach(e=>{e.innerHTML=h});const ab=document.getElementById('authSites');if(ab)ab.innerHTML=a.map(x=>`<button data-s="${x}" onclick="authPick(this.dataset.s)">${x}</button>`).join('')+'<button class="all" data-s="" onclick="authPick(this.dataset.s)">SEMUA SITE</button>'}
+ els.forEach(e=>{if(e.value!==SITE)e.value=SITE})}
 const API='https://script.google.com/macros/s/AKfycbxWzRsPDEzqFb33nZ1x7fCYm16kbbVPluz-p_t8BUV85BkVY9Kpl6VO0zaex2x8_Tca/exec';
 
 /* ===== OFFLINE: cache data + antrean input ===== */
@@ -239,34 +273,44 @@ async function load_(silent,fresh){
    :'Browser tidak dapat respons dari URL Apps Script ('+e.message+').<br>Penyebab umum: akses deploy bukan <b>Anyone</b>, atau versi deploy belum diperbarui.<br>Tes: buka URL /exec di tab incognito — harus tampil JSON.';
   $('#t').innerHTML='<tr><td style="padding:24px;color:#b91c1c;line-height:1.6">'+why+'</td></tr>'}}
 function draw(){
- {const ae=document.activeElement;if(!window._kmCommit&&ae&&ae.classList&&ae.classList.contains('ki')&&ae.value!==ae.defaultValue)return}
+ {const ae=document.activeElement;if(!window._kmCommit&&ae&&ae.classList&&(ae.classList.contains('ki')||ae.classList.contains('nti'))&&ae.value!==ae.defaultValue)return}
+ fillSites();
  if(k=='M'&&!(window.isAdmin&&isAdmin()))k='P';
- const c=C[k],q=$('#q').value.toLowerCase();$('#t').classList.toggle('plan',k=='P');
+ const c=C[k],q=$('#q').value.toLowerCase();$('#t').classList.toggle('plan',k=='P');$('#kr').classList.remove('row');
  $('#tabs').innerHTML=Object.keys(T).filter(x=>x!='M'||(window.isAdmin&&isAdmin())).map(x=>`<button class="${x==k?'on':''}" onclick="k='${x}';f=-1;uf='';draw()" title="${T[x]}"><b class="ni">${{DT:'DT',LV:'LV',AB:'AB',HR:'LK',P:'PL',H:'PM',M:'MD'}[x]}</b><span class="nl">${T[x]}</span></button>`).join('');$('#ttl').innerHTML=(k=='H'?'':'<span class="t1">Preventive Maintenance</span>')+'<span class="t2">'+T[k]+'</span>';
  {const pb=$('#png');if(pb)pb.style.display=(k=='H'||k=='M')?'none':''}
  if(k=='H')return drawH(q);
  if(k=='M')return drawM(q);
  if(k=='P')return drawP(q);
  if(k=='HR')return drawHR(q);
- const all=D.rows[k].map(r=>({r,s:st(r,c),off:unitOff(r[c.id])})),act=all.filter(x=>!x.off),cnt=[0,0,0,0];act.forEach(x=>cnt[x.s]++);
+ const all=RW(k).map(r=>({r,s:st(r,c),off:unitOff(r[c.id])})),act=all.filter(x=>!x.off),cnt=[0,0,0,0];act.forEach(x=>cnt[x.s]++);
  $('#cards').innerHTML=[3,2,1,0].map(i=>{const p=act.length?Math.round(cnt[i]/act.length*100):0;return `<button class="sm k${i}${f==i?' act':''}${cnt[i]?'':' z'}" style="--c:${CL[i]}" onclick="f=f==${i}?-1:${i};draw()"><span class="sl"><i></i>${LB[i]}</span><span class="kv"><b>${cnt[i]}</b><span class="pc">${p}%</span></span><span class="pb"><i style="width:${p}%"></i></span></button>`}).join('');
  const nd=act.filter(x=>!dayInfo(x.r,c)),sd=nd.filter(x=>(dAgo(x.r[c.tgl])??1)<=0).length;
- $('#upd').innerHTML='<span class="lbl">Update '+c.u+' hari ini</span><div class="seg">'+[['','Semua',act.length],['B','Belum',nd.length-sd],['S','Sudah',sd]].map(([v,l,n])=>`<button class="${uf==v?'on':''}" onclick="uf='${v}';draw()">${l} (${n})</button>`).join('')+'</div>';
- const rows=all.filter(x=>(!x.off||(f<0&&!uf))&&(f<0||x.s==f)&&(!uf||(!dayInfo(x.r,c)&&((dAgo(x.r[c.tgl])??1)<=0)==(uf=='S')))&&[x.r[c.id],x.r[c.tipe],x.r[c.lok]].join(' ').toLowerCase().includes(q)).sort((a,b)=>(a.off-b.off)||(k=='LV'?0:String(a.r[c.id]).localeCompare(String(b.r[c.id]),'id',{numeric:true})));
+ $('#upd').innerHTML='<span class="lbl">Update '+c.u+' hari ini</span><div class="seg">'+[['','Semua',act.length],['B','Belum',nd.length-sd],['S','Sudah',sd]].map(([v,l,n])=>`<button class="${uf==v?'on':''}" onclick="uf='${v}';draw()">${l}<b>${n}</b></button>`).join('')+'</div>';$('#kr').classList.add('row');
+ const rows=all.filter(x=>(!x.off||(f<0&&!uf))&&(f<0||x.s==f)&&(!uf||(!dayInfo(x.r,c)&&((dAgo(x.r[c.tgl])??1)<=0)==(uf=='S')))&&[x.r[c.id],x.r[c.tipe],x.r[c.lok],...XC_V(x.r[c.id])].join(' ').toLowerCase().includes(q)).sort((a,b)=>(a.off-b.off)||(k=='AB'?jCmp(a.r[c.id],b.r[c.id]):0)||(k=='LV'?0:String(a.r[c.id]).localeCompare(String(b.r[c.id]),'id',{numeric:true})));
  const esc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;'),e=v=>v===''||v==null?'<span class="nil">—</span>':v,ng=c.nm.length;
- const head='<thead><tr>'+['Tipe','ID Unit','Lokasi','Update '+c.u,'Actual '+c.u].map((x,i)=>`<th rowspan="2"${i==4?' class="n"':''}>${x}</th>`).join('')+c.nm.map(x=>`<th colspan="2" class="g gl">${x}</th>`).join('')+'<th rowspan="2" class="gl">Catatan</th><th rowspan="2">Status</th></tr><tr>'+c.nm.map(()=>'<th class="sub gl n">To Run</th><th class="sub n">Next</th>').join('')+'</tr></thead>';
- let offN=rows.filter(x=>x.off).length,hdOff=false;const body=rows.map(({r,s,off})=>{const dy=dayInfo(r,c);const dv=off&&!hdOff?(hdOff=true,'<tr class="offh"><td colspan="'+(7+2*ng)+'">Out Site · '+offN+' Unit · Riwayat PM Tetap Tersimpan</td></tr>'):'';return dv+`<tr${off?' class="off"':''}><td>${e(r[c.tipe])}</td><td class="idc" onclick="openF('${String(r[c.id]).replace(/'/g,"\\'")}')" title="Klik untuk riwayat KM / History PM"><b>${r[c.id]}</b></td><td>${e(r[c.lok])}</td>${dy?dUpd(dy):`<td>${ub(r[c.tgl])}</td><td class="n" style="text-align:center" onclick="event.stopPropagation()"><input class="ki"${off?' disabled':''} type="number" step="any" inputmode="decimal" placeholder="—" data-id="${esc(r[c.id]).replace(/"/g,'&quot;')}" value="${esc(r[c.act])}" onfocus="this.select()" onkeydown="kmKey(event,this)" onchange="saveKM(this)"></td>`}`+
+ const head='<thead><tr>'+['No','Tipe','ID Unit','Lokasi',...XC_H(),'Update '+c.u,'Actual '+c.u].map((x,i)=>`<th rowspan="2"${/^Actual/.test(x)?' class="n"':''}>${x}</th>`).join('')+c.nm.map(x=>`<th colspan="2" class="g gl">${x}</th>`).join('')+'<th rowspan="2" class="gl">Catatan</th>'+XP_H()+'<th rowspan="2">Status</th></tr><tr>'+c.nm.map(()=>'<th class="sub gl n">To Run</th><th class="sub n">Next</th>').join('')+'</tr></thead>';
+ let offN=rows.filter(x=>x.off).length,hdOff=false;const body=rows.map(({r,s,off},ix)=>{const dy=dayInfo(r,c);const dv=off&&!hdOff?(hdOff=true,'<tr class="offh"><td colspan="'+(7+XN()+2*ng)+'">Out Site · '+offN+' Unit · Riwayat PM Tetap Tersimpan</td></tr>'):'';return dv+`<tr${off?' class="off"':''}><td style="text-align:center;color:#94a3b8">${ix+1}</td><td>${e(UP(r[c.tipe]))}</td><td class="idc" onclick="openF('${String(r[c.id]).replace(/'/g,"\\'")}')" title="Klik untuk riwayat KM / History PM"><b>${r[c.id]}</b></td><td>${e(UP(r[c.lok]))}</td>${xCells(r[c.id])}${dy?dUpd(dy):`<td>${ub(r[c.tgl])}</td><td class="n" style="text-align:center" onclick="event.stopPropagation()"><input class="ki"${off?' disabled':''} type="number" step="any" inputmode="decimal" placeholder="—" data-id="${esc(r[c.id]).replace(/"/g,'&quot;')}" value="${esc(r[c.act])}" onfocus="this.select()" onkeydown="kmKey(event,this)" onchange="saveKM(this)"></td>`}`+
   (dy?dCells(dy):c.tor.map((t,j)=>{const v=num(r[t]);const z=off?0:zc(v,c,j);
    const pa=(k=='DT'||k=='AB'||k=='LV')?(off?` pmc pmo" data-off="1" data-hid="${encodeURIComponent(String(r[c.id]))}" data-hj="${j}`:` pmc" onclick="event.stopPropagation();pmAsk('${String(r[c.id]).replace(/'/g,"\\'")}',${j})" data-hid="${encodeURIComponent(String(r[c.id]))}" data-hj="${j}`):'';
    return`<td class="gl n z${z}${pa}">${v==null?'–':v}${k=='AB'||k=='LV'?abSub(r,c,j):''}</td><td class="n">${e(r[c.nx[j]])}</td>`}).join(''))+
-  `<td class="nt">${e(esc(r[c.note]))}</td><td class="sc p${off?0:s}">${off?offLb(r[c.id]):LB[s]}</td></tr>`}).join('');
- $('#t').innerHTML=head+'<tbody>'+(body||`<tr><td class="empty" colspan="${7+2*ng}">Tidak ada unit yang cocok dengan filter.</td></tr>`)+'</tbody>';
+  `<td class="nt"><textarea class="nti" rows="1"${off?' disabled':''} placeholder="—" data-id="${esc(r[c.id]).replace(/"/g,'&quot;')}" onkeydown="noteKey(event,this)" onchange="saveNote(this)">${esc(r[c.note])}</textarea></td>${xpCells(r[c.id])}<td class="sc p${off?0:s}">${off?offLb(r[c.id]):LB[s]}</td></tr>`}).join('');
+ $('#t').innerHTML=head+'<tbody>'+(body||`<tr><td class="empty" colspan="${7+XN()+2*ng}">Tidak ada unit yang cocok dengan filter.</td></tr>`)+'</tbody>';
  $('#upd').insertAdjacentHTML('beforeend',undoBtn());
  $('#upd').insertAdjacentHTML('beforeend',`<span class="cnt">${rows.length-offN} unit aktif${offN?' · '+offN+' Out Site':''}</span>`)}
 
 /* ===== MASTER DATA: tambah unit / nonaktifkan / pindah site dari dashboard (tab khusus Admin) ===== */
 let _mdD=null,_mdM={};
 const MDS=()=>{if(D&&_mdD!==D.md){_mdD=D.md;_mdM={};(D.md||[]).forEach(x=>{_mdM[String(x[0]).trim().toUpperCase()]=x})}return _mdM};
+/* kolom tambahan dari Master Data pusat (indeks D.md: 7 manufaktur, 8 jenis alat, 9 pemilik, 10 keterangan). Tampil di tab Dump Truck & Heavy Equipment. */
+const XC={DT:[['Manufaktur',7]],AB:[['Jenis Alat',8],['Manufaktur',7]]},XP={AB:[['Pemilik',9],['Keterangan',10]]},
+ mdv=(id,i)=>{const x=MDS()[String(id==null?'':id).trim().toUpperCase()];return x&&x[i]!=null?String(x[i]).trim().toUpperCase():''},
+ XN=()=>1+(XC[k]||[]).length+(XP[k]||[]).length,XC_H=()=>(XC[k]||[]).map(x=>x[0]),XP_H=()=>(XP[k]||[]).map(x=>`<th rowspan="2">${x[0]}</th>`).join(''),
+ XC_V=id=>[...(XC[k]||[]),...(XP[k]||[])].map(x=>mdv(id,x[1])),
+ xCells=id=>xc2(id,XC),xpCells=id=>xc2(id,XP),
+ xc2=(id,L)=>(L[k]||[]).map(x=>{const v=mdv(id,x[1]);return `<td title="${mdE(v)}" style="max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${v?mdE(v):'<span class="nil">—</span>'}</td>`}).join('');
+/* urutan Heavy Equipment: EXCAVATOR dulu, jenis alat lain menyusul urut abjad, tanpa jenis paling bawah; di dalam jenis urut ID Unit */
+const jrk=id=>{const j=mdv(id,8).toUpperCase();return j=='EXCAVATOR'?'\u0000':(j||'\uffff')},jCmp=(a,b)=>{const x=jrk(a),y=jrk(b);return x<y?-1:x>y?1:0};
 const mdSt=id=>{const x=MDS()[String(id==null?'':id).trim().toUpperCase()],t=x?String(x[4]||'').trim().toUpperCase():'';return t==='NONAKTIF'||t==='PINDAH'?t:'AKTIF'},
  unitOff=id=>mdSt(id)!=='AKTIF',offLb=id=>'OUT SITE',
  MJ=[['PM DUMP TRUCK','Dump Truck'],['PM ALAT BERAT','Heavy Equipment'],['PM LV & PERALATAN','LV & Equipment'],['PM LAS & KOMPRESOR','Mesin Las & Kompresor']],
@@ -295,7 +339,7 @@ function mdDraftRow(){
 function drawM(q){
  $('#cards').innerHTML='';
  if(!MJ.some(m=>m[0]==mj))mj=MJ[0][0];
- const md=D.md||[],all=md.map(x=>({x,st:mdSt(x[0])})),base=all.filter(y=>String(y.x[3]).trim()==mj),
+ const md=(D.md||[]).filter(x=>siteOk(x[2])),all=md.map(x=>({x,st:mdSt(x[0])})),base=all.filter(y=>String(y.x[3]).trim()==mj),
   uq=a=>[...new Set(a.map(v=>String(v||'').trim()).filter(Boolean))].sort();
  $('#upd').innerHTML='<span class="lbl">Sheet</span><div class="seg">'+MJ.map(m=>`<button class="${mj==m[0]?'on':''}" data-v="${mdE(m[0])}" onclick="mj=this.dataset.v;mdNew=null;draw()">${mdE(m[1])} (${all.filter(y=>String(y.x[3]).trim()==m[0]).length})</button>`).join('')+'</div>'+
   '<datalist id="mdtl">'+uq(md.map(r=>r[1])).map(v=>`<option value="${mdE(v)}">`).join('')+'</datalist><datalist id="mdll">'+uq(md.map(r=>r[2])).filter(v=>!SITES.some(z=>z.toLowerCase()==v.toLowerCase())).map(v=>`<option value="${mdE(v)}">`).join('')+'</datalist>';
@@ -397,10 +441,10 @@ const dayInfo=(r,c)=>c===C.HR?hrInfo(r):null;
 let hf='';
 const HG=id=>/^KOMP/i.test(String(id==null?'':id).trim())?'Kompresor':'Mesin Las';
 function drawHR(q){
- const c=C.HR,all=(D.rows.HR||[]).map(r=>{const di=hrInfo(r);return{r,di,s:di.s,g:HG(r[c.id]),off:unitOff(r[c.id])}}),ng=g=>all.filter(x=>x.g==g&&!x.off).length;
+ const c=C.HR,all=RW('HR').map(r=>{const di=hrInfo(r);return{r,di,s:di.s,g:HG(r[c.id]),off:unitOff(r[c.id])}}),ng=g=>all.filter(x=>x.g==g&&!x.off).length;
  const base=all.filter(x=>!hf||x.g==hf),bact=base.filter(x=>!x.off),cnt=[0,0,0,0];bact.forEach(x=>cnt[x.s]++);
  $('#cards').innerHTML=[3,2,1,0].map(i=>{const p=bact.length?Math.round(cnt[i]/bact.length*100):0;return `<button class="sm k${i}${f==i?' act':''}${cnt[i]?'':' z'}" style="--c:${CL[i]}" onclick="f=f==${i}?-1:${i};draw()"><span class="sl"><i></i>${LB[i]}</span><span class="kv"><b>${cnt[i]}</b><span class="pc">${p}%</span></span><span class="pb"><i style="width:${p}%"></i></span></button>`}).join('');
- $('#upd').innerHTML='<span class="lbl">Jenis unit</span><div class="seg">'+[['','Semua',all.filter(x=>!x.off).length],['Mesin Las','Mesin Las',ng('Mesin Las')],['Kompresor','Kompresor',ng('Kompresor')]].map(([v,l,n])=>`<button class="${hf==v?'on':''}" onclick="hf='${v}';draw()">${l} (${n})</button>`).join('')+'</div>';
+ $('#upd').innerHTML='<span class="lbl">Jenis unit</span><div class="seg">'+[['','Semua',all.filter(x=>!x.off).length],['Mesin Las','Mesin Las',ng('Mesin Las')],['Kompresor','Kompresor',ng('Kompresor')]].map(([v,l,n])=>`<button class="${hf==v?'on':''}" onclick="hf='${v}';draw()">${l}<b>${n}</b></button>`).join('')+'</div>';$('#kr').classList.add('row');
  const esc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;'),e=v=>v===''||v==null?'<span class="nil">—</span>':v;
  const rows=base.filter(x=>(!x.off||f<0)&&(f<0||x.s==f)&&[x.r[c.id],x.r[c.tipe],x.r[c.lok],x.g].join(' ').toLowerCase().includes(q))
   .sort((a,b)=>(a.off-b.off)||((a.g=='Kompresor')-(b.g=='Kompresor'))||String(a.r[c.id]).localeCompare(String(b.r[c.id]),'id',{numeric:true}));
@@ -413,7 +457,7 @@ function drawHR(q){
   const {r,di,s}=x,id=String(r[c.id]).replace(/'/g,"\\'");
   const run=di.el==null?'<span class="nil">—</span>':di.el<0?'<span class="bd b2" title="Tanggal PM terakhir ada di masa depan, periksa data">Tgl di depan</span>':di.el+' Hari';
   const sisa=di.left==null?'–':di.left<0?'Lewat '+(-di.left)+' Hari':di.left==0?'Hari ini':di.left+' Hari';
-  body+=`<tr${x.off?' class="off"':''}><td>${e(r[c.tipe]||x.g)}</td><td class="idc" onclick="openF('${id}')" title="Klik untuk riwayat KM / History PM"><b>${esc(r[c.id])}</b></td><td>${e(esc(r[c.lok]))}</td><td class="n">${di.iv} Hari</td><td>${di.last?fd(di.last):'<span class="nil">—</span>'}</td><td class="n">${run}</td><td class="gl n z${x.off?0:s}">${sisa}</td><td class="n">${di.next?fd(di.next):'<span class="nil">—</span>'}</td><td class="nt">${e(esc(r[c.note]))}</td><td class="sc p${x.off?0:s}">${x.off?offLb(r[c.id]):LB[s]}</td></tr>`});
+  body+=`<tr${x.off?' class="off"':''}><td>${e(UP(r[c.tipe]||x.g))}</td><td class="idc" onclick="openF('${id}')" title="Klik untuk riwayat KM / History PM"><b>${esc(r[c.id])}</b></td><td>${e(UP(esc(r[c.lok])))}</td><td class="n">${di.iv} Hari</td><td>${di.last?fd(di.last):'<span class="nil">—</span>'}</td><td class="n">${run}</td><td class="gl n z${x.off?0:s}">${sisa}</td><td class="n">${di.next?fd(di.next):'<span class="nil">—</span>'}</td><td class="nt">${e(esc(r[c.note]))}</td><td class="sc p${x.off?0:s}">${x.off?offLb(r[c.id]):LB[s]}</td></tr>`});
  $('#t').innerHTML=head+'<tbody>'+(body||`<tr><td class="empty" colspan="10">${all.length?'Tidak ada unit yang cocok dengan filter.':'Belum ada unit di sheet PM LAS &amp; KOMPRESOR. Di spreadsheet jalankan menu PM SYSTEM › Setup PM Hari, lalu klik Refresh.'}</td></tr>`)+'</tbody>';
  $('#upd').insertAdjacentHTML('beforeend',`<span class="cnt">${rows.length-offN} unit aktif${offN?' · '+offN+' Out Site':''}</span>`)}
 
@@ -455,7 +499,7 @@ function pNext(kk,r,c,id,best){
   return {t:nm[0],sub:(nm[1]||'').trim(),e,i:(m-1)%6,hm:e?m*5000:0,u:'KM'}}
  return null}
 const pNx=n=>!n||!n.t?'<span class="nil">—</span>':'<b>'+pEsc(n.t)+'</b>'+(n.sub?'<div style="font-size:11px;color:var(--mu)">'+pEsc(n.sub.toLowerCase())+'</div>':'');
-function pCands(){const out=[];PK.forEach(kk=>{const c=C[kk];((D.rows||{})[kk]||[]).forEach(r=>{const id=String(r[c.id]==null?'':r[c.id]).trim();if(!id||unitOff(id))return;
+function pCands(){const out=[];PK.forEach(kk=>{const c=C[kk];RW(kk).forEach(r=>{const id=String(r[c.id]==null?'':r[c.id]).trim();if(!id||unitOff(id))return;
  const dy=dayInfo(r,c);let best=dy?(dy.left==null?null:{n:c.nm[0],v:dy.left,u:'Hari'}):null;if(!dy)c.tor.forEach((t,j)=>{const v=num(r[t]);if(v!=null&&(best==null||v<best.v))best={n:c.nm[j],v,u:c.u}});
  const yc=[];if(!dy)c.tor.forEach((t,j)=>{const v=num(r[t]);if(v!=null&&zc(v,c,j)==2)yc.push({n:c.nm[j],v,u:c.u})});yc.sort((a,b)=>a.v-b.v);
  out.push({kk,key:kk+'|'+id,id,tipe:r[c.tipe]||'',lok:r[c.lok]||'',act:dy?(dy.el==null?'':dy.el+' Hari'):r[c.act],s:st(r,c),best,yc,u:c.u,nx:pNext(kk,r,c,id,best)})})});return out}
@@ -477,7 +521,7 @@ function pAdd(){const d=$('#pdt').value;if(!psel.size)return alert('Pilih unit d
 function pDate(i,v){if(v){pSnap('ubah tanggal plan '+PL[i].id);PL[i].tgl=v;pSave();draw()}}
 function pDel(i){if(confirm('Hapus unit '+PL[i].id+' dari plan?')){pSnap('hapus '+PL[i].id+' dari plan');PL.splice(i,1);pSave();draw()}}
 function pClean(){const n=PL.filter(pDone).length;if(!n)return alert('Belum ada plan yang selesai.');if(confirm('Hapus '+n+' plan yang sudah selesai?')){pSnap('bersihkan '+n+' plan selesai');PL=PL.filter(x=>!pDone(x));pSave();draw()}}
-function pCopy(){const all=pCands(),by={},pl=PL.filter(x=>!pDone(x));pl.forEach(x=>{(by[x.tgl]=by[x.tgl]||[]).push(x)});
+function pCopy(){const all=pCands(),by={},pl=PL.filter(x=>!pDone(x)&&(!SITE||all.some(a=>a.key==x.kk+'|'+x.id)));pl.forEach(x=>{(by[x.tgl]=by[x.tgl]||[]).push(x)});
  const reds=all.filter(x=>x.s==3&&!pl.some(p=>p.kk==x.kk&&p.id==x.id)).sort((a,b)=>(a.best?a.best.v:1e9)-(b.best?b.best.v:1e9));
  const ds=Object.keys(by).sort();if(!ds.length&&!reds.length)return alert('Belum ada rencana.');
  const ln=(x,i,u)=>(i+1)+'. '+x.id+(u.tipe?' ('+u.tipe+')':'')+(u.best?' – '+u.best.n+' '+(u.best.v<=0?'Lewat '+(-u.best.v)+' '+u.best.u:u.best.v+' '+u.best.u+' lagi'):'')+(u.nx&&u.nx.t?' → '+u.nx.t+(u.nx.sub?' ('+u.nx.sub.toLowerCase()+')':''):'')+'\n';
@@ -488,7 +532,7 @@ function pCopy(){const all=pCands(),by={},pl=PL.filter(x=>!pDone(x));pl.forEach(
  (navigator.clipboard?navigator.clipboard.writeText(t).then(ok):Promise.reject()).catch(()=>prompt('Salin manual:',t))}
 function drawP(q){
  $('#cards').innerHTML='';
- const all=pCands(),pend2=PL.map((x,i)=>({...x,i})).filter(x=>!pDone(x)),dn=PL.map((x,i)=>({...x,i})).filter(pDone);
+ const all=pCands(),pIn=x=>!SITE||all.some(a=>a.key==x.kk+'|'+x.id),pend2=PL.map((x,i)=>({...x,i})).filter(x=>!pDone(x)&&pIn(x)),dn=PL.map((x,i)=>({...x,i})).filter(x=>pDone(x)&&pIn(x));
  if(pv!='K')pv='R';
  const dsF=x=>x.s==2||(x.s==3&&x.yc&&x.yc.length>0); /* Due Soon: kuning murni ATAU unit merah yang punya komponen lain kuning */
  const planned=new Set(pend2.map(x=>x.kk+'|'+x.id)),
@@ -508,11 +552,11 @@ function drawP(q){
   const rows=all.filter(x=>(dsF(x)||psel.has(x.key))&&(!psh||x.kk==psh)&&[x.id,x.tipe,x.lok,PCAT[x.kk]].join(' ').toLowerCase().includes(q)).sort(urg);
   $('#t').innerHTML=th(['','ID Unit','Tipe','Lokasi','Actual','Komponen Terdekat','PM yang Akan Dilakukan','Status'])+'<tbody>'+(rows.map(x=>{const pl=planned.has(x.key)?pend2.find(y=>y.kk+'|'+y.id==x.key):null;
    const mx=x.s==3&&x.yc&&x.yc.length,rc=mx?x.best&&x.best.n:'',yb=mx?x.yc[0]:x.best,ynx=mx?{t:'PM '+x.yc.map(a=>a.n).join(' + ')}:x.nx;
-   return `<tr><td><input type="checkbox" style="width:16px;height:16px;padding:0" ${psel.has(x.key)?'checked':''} ${pl||mx?'disabled':''} onchange="pTog('${x.key}',this.checked)"></td>${idc(x)}<td>${pEsc(x.tipe)||'<span class="nil">—</span>'}</td><td>${pEsc(x.lok)||'<span class="nil">—</span>'}</td><td>${pEsc(x.act)||'<span class="nil">—</span>'}</td><td>${pRun(yb,x.kk)}</td><td>${pNx(ynx)}</td><td class="sc p${mx?2:x.s}">${pl?'<span style="color:#1d4ed8">PLAN · '+fd(pl.tgl)+'</span>':LB[mx?2:x.s]}${mx?'<div class="dt" style="font-weight:400;letter-spacing:0">'+pEsc(rc)+' merah · lihat Rencana</div>':''}</td></tr>`}).join('')||em(8,'Tidak ada unit Due Soon di sheet ini.'))+'</tbody>';
+   return `<tr><td><input type="checkbox" style="width:16px;height:16px;padding:0" ${psel.has(x.key)?'checked':''} ${pl||mx?'disabled':''} onchange="pTog('${x.key}',this.checked)"></td>${idc(x)}<td>${pEsc(UP(x.tipe))||'<span class="nil">—</span>'}</td><td>${pEsc(UP(x.lok))||'<span class="nil">—</span>'}</td><td>${pEsc(x.act)||'<span class="nil">—</span>'}</td><td>${pRun(yb,x.kk)}</td><td>${pNx(ynx)}</td><td class="sc p${mx?2:x.s}">${pl?'<span style="color:#1d4ed8">PLAN · '+fd(pl.tgl)+'</span>':LB[mx?2:x.s]}${mx?'<div class="dt" style="font-weight:400;letter-spacing:0">'+pEsc(rc)+' merah · lihat Rencana</div>':''}</td></tr>`}).join('')||em(8,'Tidak ada unit Due Soon di sheet ini.'))+'</tbody>';
  }else{
   const by={};pend2.forEach(x=>(by[x.tgl]=by[x.tgl]||[]).push(x));
-  const row=(x,d)=>{const u=all.find(a=>a.key==x.kk+'|'+x.id)||{};return `<tr style="${d?'opacity:.55':''}"><td>${d?fd(x.tgl):`<input type="date" value="${x.tgl}" onchange="pDate(${x.i},this.value)">`}</td>${idc(x)}<td>${pEsc(u.tipe)||'<span class="nil">—</span>'}</td><td>${pEsc(u.lok)||'<span class="nil">—</span>'}</td><td>${pRun(u.best,x.kk)}</td><td>${pNx(u.nx)}</td><td class="sc ${d?'p1':(u.s==3?'p3':'p2')}">${d?'SELESAI':(u.s==3?LB[3]:'TERENCANA')}</td><td><button class="lk" onclick="pDel(${x.i})">Hapus</button></td></tr>`};
-  const rowA=x=>`<tr><td><b style="color:#b42318">Segera</b></td>${idc(x)}<td>${pEsc(x.tipe)||'<span class="nil">—</span>'}</td><td>${pEsc(x.lok)||'<span class="nil">—</span>'}</td><td>${pRun(x.best,x.kk)}</td><td>${pNx(x.nx)}</td><td class="sc p3">${LB[3]}</td><td></td></tr>`;
+  const row=(x,d)=>{const u=all.find(a=>a.key==x.kk+'|'+x.id)||{};return `<tr style="${d?'opacity:.55':''}"><td>${d?fd(x.tgl):`<input type="date" value="${x.tgl}" onchange="pDate(${x.i},this.value)">`}</td>${idc(x)}<td>${pEsc(UP(u.tipe))||'<span class="nil">—</span>'}</td><td>${pEsc(UP(u.lok))||'<span class="nil">—</span>'}</td><td>${pRun(u.best,x.kk)}</td><td>${pNx(u.nx)}</td><td class="sc ${d?'p1':(u.s==3?'p3':'p2')}">${d?'SELESAI':(u.s==3?LB[3]:'TERENCANA')}</td><td><button class="lk" onclick="pDel(${x.i})">Hapus</button></td></tr>`};
+  const rowA=x=>`<tr><td><b style="color:#b42318">Segera</b></td>${idc(x)}<td>${pEsc(UP(x.tipe))||'<span class="nil">—</span>'}</td><td>${pEsc(UP(x.lok))||'<span class="nil">—</span>'}</td><td>${pRun(x.best,x.kk)}</td><td>${pNx(x.nx)}</td><td class="sc p3">${LB[3]}</td><td></td></tr>`;
   const g=(t,n)=>`<tr><td colspan="8" style="text-align:left;background:#f6f7f9;font-weight:600;color:#374151;height:34px">${t} <span style="color:var(--mu);font-weight:400">· ${n} unit</span></td></tr>`;
   const fl=a=>a.filter(x=>(!psh||x.kk==psh)&&[x.id,x.tipe||'',x.lok||'',PCAT[x.kk]].join(' ').toLowerCase().includes(q));
   let h='';const ra=fl(reds).sort(urg);
@@ -526,8 +570,8 @@ const hOk=(r,q)=>{if(hSh&&r[2]!=hSh)return false;if(hFrom||hTo){const d=pt(r[1])
 function hSet(a,v){if(a=='s')hSh=v;else if(a=='f')hFrom=v;else hTo=v;if(hFrom&&hTo&&hFrom>hTo)[hFrom,hTo]=[hTo,hFrom];draw()}
 function hReset(){hSh=hFrom=hTo='';draw()}
 let HRW=[];
-function drawH(q){$('#cards').innerHTML='';$('#upd').innerHTML='';
- const cn={},hd=['Tgl Servis','Sheet','ID Unit','PM ke-','Tipe','Komponen','Actual','Jenis PM','Catatan','Verifikasi Checklist','PDF'],all=(D.hist||[]).map(r=>{const q2=r[2]+'|'+r[3];cn[q2]=(cn[q2]||0)+1;return[...r.slice(0,8),cn[q2],r[8]==null?'':String(r[8])]}).reverse(),hasF=!!(hFrom||hTo||q),rows=hasF?all.filter(r=>hOk(r,q)):all.slice(0,15);HRW=rows;
+function drawH(q){window._hs=siteIdSet();$('#cards').innerHTML='';$('#upd').innerHTML='';
+ const cn={},hd=['Tgl Servis','Sheet','ID Unit','PM ke-','Tipe','Komponen','Actual','Jenis PM','Catatan','Verifikasi Checklist','PDF'],all=(D.hist||[]).map(r=>{const q2=r[2]+'|'+r[3];cn[q2]=(cn[q2]||0)+1;return[...r.slice(0,8),cn[q2],r[8]==null?'':String(r[8])]}).reverse().filter(r=>!SITE||window._hs.has(r[2]+'|'+String(r[3]).trim())),hasF=!!(hFrom||hTo||q),rows=hasF?all.filter(r=>hOk(r,q)):all.slice(0,15);HRW=rows;
  $('#t').innerHTML='<thead><tr>'+hd.map(x=>`<th>${x}</th>`).join('')+'</tr></thead><tbody>'+(rows.map((r,ix)=>`<tr class="u" onclick="openCL(${ix})">`+[1,2,3,8,4,5,6,7].map(i=>`<td>${i==1?fd(r[i]):i==6?(r[i]===''||r[i]==null?'—':(+r[i]).toLocaleString('id-ID')):i==8?'<b>'+r[i]+'</b>':r[i]}</td>`).join('')+`<td style="max-width:220px;white-space:pre-wrap;font-size:12px;color:#475569">${String(r[9]||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')||'<span style="color:#cbd5e1">—</span>'}</td><td>${clBadge(r)}</td><td><button class="lk" onclick="event.stopPropagation();clPdf(${ix})">PDF</button></td></tr>`).join('')||'<tr><td class="empty" colspan="11">'+(!all.length?'Belum ada riwayat. Pilih Jenis PM lalu Simpan.':hasF?'Tidak ada riwayat pada filter ini.':'Pilih rentang tanggal (atau cari ID unit) untuk menampilkan riwayat.')+'</td></tr>')+(!hasF&&all.length>15?'<tr><td class="empty" colspan="11">Menampilkan 15 riwayat terbaru. Pilih tanggal atau cari ID unit untuk melihat lainnya.</td></tr>':'')+'</tbody>';const shs=[...new Set((D.hist||[]).map(r=>r[2]).filter(Boolean))].sort(),act=hSh||hFrom||hTo;
  $('#upd').innerHTML=`<span class="lbl">Sheet</span><select class="hf" onchange="hSet('s',this.value)"><option value="">Semua sheet</option>${shs.map(x=>`<option value="${clE(x)}"${x==hSh?' selected':''}>${clE(x)}</option>`).join('')}</select><span class="lbl">Tanggal</span><input type="date" class="hf" value="${hFrom}" onchange="hSet('f',this.value)"><span class="lbl">s/d</span><input type="date" class="hf" value="${hTo}" onchange="hSet('t',this.value)">${act?'<button class="hf" onclick="hReset()">Reset</button>':''}<button class="hf" onclick="clPdfAll()" title="Cetak semua checklist yang tampil (ikut filter &amp; pencarian ID unit)">PDF semua</button>`}
 const PM={DT:['PM ENGINE','PM TRANSMISI','PM GARDAN'],AB:['PM 500','PM 1000','PM 2000','PM 4000'],LV:['PM 1: OLI MESIN','PM 2: OLI MESIN DAN TRANSMISI','PM 3: OLI MESIN DAN GARDAN','PM 4: OLI MESIN DAN TRANSMISI','PM 5: OLI MESIN','PM 6: GENERAL']};
@@ -652,6 +696,12 @@ const kmOf=id=>(D.km||[]).filter(x=>String(x[3])==String(id)&&x[2]==SN[k]);
 function showKM(id){const c=C[k],q=String(id).replace(/'/g,"\\'"),asc=kmOf(id).slice().sort((a,b)=>String(a[1]).localeCompare(String(b[1]))||String(a[0]).localeCompare(String(b[0])));
  const rows=asc.map((x,i)=>({x,d:i?(+x[5])-(+asc[i-1][5]):null,n:i+1})).reverse(),esc=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
  $('#f').innerHTML=`<div class="hd"><div><b class="ft">Riwayat Update KM</b><div class="fs">${esc(id)} · ${rows.length} catatan</div></div></div><div class="hs" style="height:auto;max-height:252px;min-height:120px">${rows.length?rows.map(({x,d,n})=>`<div class="hr"><span class="hn">${n}.</span><span>${fd(x[1])}</span><b>${(+x[5]).toLocaleString('id-ID')} ${c.u}</b><span class="hk">${d==null?'awal':(d>=0?'+':'')+d.toLocaleString('id-ID')}${x[6]?' · '+esc(x[6]):''}</span></div>`).join(''):'<div style="padding:40px 0;text-align:center;color:#64748b">Belum ada riwayat KM</div>'}</div><div class="bar"><button class="big on" onclick="openF('${q}')">Kembali</button></div>`}
+function noteKey(ev,el){if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();el.blur()}else if(ev.key==='Escape'){el.value=el.defaultValue;el.blur()}}
+function saveNote(el){
+ const kk=k,c=C[kk],id=el.dataset.id,row=D.rows[kk].find(x=>String(x[c.id])==id);if(!row)return;
+ const v=el.value.trim();if(v===String(row[c.note]==null?'':row[c.note]).trim())return;
+ row[c.note]=v;
+ enqueue({key:kk,id,tgl:'',act:'',note:v,jenis:'',service:[]})}
 function kmNext(inp){const a=[...document.querySelectorAll('#t input.ki')];const n=a[a.indexOf(inp)+1];return n?n.dataset.id:''}
 function kmFocus(){const id=window._kmNx;window._kmNx='';if(!id)return;const el=[...document.querySelectorAll('#t input.ki')].find(x=>x.dataset.id===id);if(el){el.focus();el.select()}}
 function kmKey(ev,inp){if((ev.ctrlKey||ev.metaKey)&&!ev.shiftKey&&String(ev.key).toLowerCase()==='z'&&inp.value===inp.defaultValue&&(window._kmU||[]).length){ev.preventDefault();undoKM();return}
@@ -940,12 +990,13 @@ async function clSv(i){const r=HRW[i],items={};let nok=0,bad=null;
 function exportPNG(){
  if(!D||k=='H'||k=='M')return;
  if(k=='P')return exportPlanPNG();
- const hr=k=='HR',c=C[k],byId=(a,b)=>k=='LV'?0:String(a.r[c.id]).localeCompare(String(b.r[c.id]),'id',{numeric:true});
- const all=hr?(D.rows.HR||[]).filter(r=>!unitOff(r[c.id])).map(r=>{const di=hrInfo(r);return{r,di,s:di.s}}):D.rows[k].filter(r=>!unitOff(r[c.id])).map(r=>({r,s:st(r,c)}));
- const list=all.slice().sort(byId);
+ const hr=k=='HR',c=C[k],byId=(a,b)=>(k=='AB'?jCmp(a.r[c.id],b.r[c.id]):0)||(k=='LV'?0:String(a.r[c.id]).localeCompare(String(b.r[c.id]),'id',{numeric:true}));
+ const all=hr?RW('HR').filter(r=>!unitOff(r[c.id])).map(r=>{const di=hrInfo(r);return{r,di,s:di.s}}):RW(k).filter(r=>!unitOff(r[c.id])).map(r=>({r,s:st(r,c)}));
+ const list=all.slice().sort(byId);list.forEach((x,i)=>{x.no=i+1});
  if(!list.length){alert('Tidak ada data unit di '+T[k]+'.');return}
  const nO=list.filter(x=>x.s==3).length,nD=list.filter(x=>x.s==2).length,v=x=>x==null||x===''?'–':String(x);
- let cols=[{h:'Tipe',w:110,f:x=>v(hr?(x.r[c.tipe]||HG(x.r[c.id])):x.r[c.tipe])},{h:'ID Unit',w:120,b:1,f:x=>v(x.r[c.id])},{h:'Lokasi',w:120,f:x=>v(x.r[c.lok])}];
+ let cols=[{h:'No',w:50,f:x=>v(x.no)},{h:'Tipe',w:110,f:x=>v(UP(hr?(x.r[c.tipe]||HG(x.r[c.id])):x.r[c.tipe]))},{h:'ID Unit',w:120,b:1,f:x=>v(x.r[c.id])},{h:'Lokasi',w:120,f:x=>v(UP(x.r[c.lok]))}];
+ if(!hr)(XC[k]||[]).forEach(x=>cols.push({h:x[0],w:130,f:y=>v(mdv(y.r[c.id],x[1]))}));
  if(hr){
   cols.push({h:'PM Terakhir',w:130,f:x=>x.di.last?fd(x.di.last):'–'},
    {h:'Sisa Hari',w:140,al:'r',z:x=>x.s,f:x=>x.di.left==null?'–':x.di.left<0?'Lewat '+(-x.di.left)+' Hari':x.di.left==0?'Hari ini':x.di.left+' Hari'},
@@ -955,6 +1006,7 @@ function exportPNG(){
   c.tor.forEach((t,j)=>{
    cols.push({g:c.nm[j],h:'To Run',w:100,al:'r',z:x=>zc(num(x.r[t]),c,j),f:x=>v(x.r[t])});
    cols.push({g:c.nm[j],h:'Next',w:100,al:'r',f:x=>v(x.r[c.nx[j]])})})}
+ if(!hr)(XP[k]||[]).forEach(x=>cols.push({h:x[0],w:x[0]=='Pemilik'?210:110,f:y=>v(mdv(y.r[c.id],x[1]))}));
  cols.push({h:'Status',w:120,al:'c',st:1,f:x=>LB[x.s]});
  cols.forEach(cc=>cc.al='c');
  const S=2,PAD=24,RH=34,TOP=92,FOOT=36,hasG=cols.some(x=>x.g),HH=hasG?RH*2:RH,W=cols.reduce((a,x)=>a+x.w,0)+PAD*2,H=TOP+HH+list.length*RH+FOOT;
@@ -966,7 +1018,7 @@ function exportPNG(){
  g.fillStyle='#fff';g.fillRect(0,0,W,H);
  g.fillStyle='#d85a30';g.fillRect(0,0,W,8);
  try{const _l=document.getElementById('lg');if(_l&&_l.complete&&_l.naturalWidth)g.drawImage(_l,PAD,20,56,56)}catch(_e){}
- g.fillStyle='#1f2937';g.font='700 24px '+FF;txt('PM MONITORING · '+T[k],PAD+68,42,'left',W-PAD*2-328);
+ g.fillStyle='#1f2937';g.font='700 24px '+FF;txt('PM MONITORING · '+T[k]+(SITE?' · '+SITE:''),PAD+68,42,'left',W-PAD*2-328);
  const d=new Date();g.fillStyle='#6b7280';g.font='400 14px '+FF;
  txt('Semua unit · merah = perlu PM · '+d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+d.toTimeString().slice(0,5),PAD+68,70,'left',W-PAD*2-68);
  /* lencana jumlah (kanan atas) */
@@ -1016,8 +1068,8 @@ function exportPlanPNG(){
  const cols=[
   {h:'Kategori',w:140,f:x=>PCAT[x.kk]},
   {h:'ID Unit',w:100,b:1,f:x=>v(x.id)},
-  {h:'Tipe',w:160,f:x=>v(x.tipe)},
-  {h:'Lokasi',w:90,f:x=>v(x.lok)},
+  {h:'Tipe',w:160,f:x=>v(UP(x.tipe))},
+  {h:'Lokasi',w:90,f:x=>v(UP(x.lok))},
   {h:'Actual',w:100,al:'r',f:x=>v(x.act)},
   {h:'Komponen Terdekat',w:210,z:x=>x.s,f:x=>!x.best?'–':x.best.v<=0?x.best.n+': Lewat '+(-x.best.v).toLocaleString('id-ID')+' '+x.best.u:x.best.n+': '+x.best.v.toLocaleString('id-ID')+' '+x.best.u},
   {h:'PM yang Akan Dilakukan',w:330,b:1,f:x=>{const n=x.nx;if(!n||!n.t)return '–';return n.t+(n.sub?' · '+n.sub.toLowerCase():'')}},
@@ -1032,7 +1084,7 @@ function exportPlanPNG(){
  g.fillStyle='#fff';g.fillRect(0,0,W,H);
  g.fillStyle='#d85a30';g.fillRect(0,0,W,8);
  try{const _l=document.getElementById('lg');if(_l&&_l.complete&&_l.naturalWidth)g.drawImage(_l,PAD,20,56,56)}catch(_e){}
- g.fillStyle='#1f2937';g.font='700 24px '+FF;txt('PM MONITORING · Plan PM'+(cat?' · '+PCAT[cat]:''),PAD+68,42,'left',W-PAD*2-328);
+ g.fillStyle='#1f2937';g.font='700 24px '+FF;txt('PM MONITORING · Plan PM'+(cat?' · '+PCAT[cat]:'')+(SITE?' · '+SITE:''),PAD+68,42,'left',W-PAD*2-328);
  const d=new Date();g.fillStyle='#6b7280';g.font='400 14px '+FF;
  txt('Unit mendekati jadwal PM · '+d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+d.toTimeString().slice(0,5),PAD+68,70,'left',W-PAD*2-68);
  let bx=W-PAD;[[nD,'DUE SOON',2],[nO,'OVERDUE',3]].forEach(([n,l,s])=>{
@@ -1075,6 +1127,15 @@ try{if(localStorage.getItem('pmMini'))document.body.classList.add('mini')}catch(
 #authBox input:focus{outline:2px solid #d9582b55;border-color:#d9582b}
 #authBox button{width:100%;height:42px;margin-top:10px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid #cbd5e1;background:#fff;color:#374151}
 #authBox button.pri{background:#d9582b;border-color:#d9582b;color:#fff}
+#authBox select{width:100%;box-sizing:border-box;height:42px;margin-bottom:10px;padding:0 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;font-weight:600;text-align:center;text-align-last:center;color:#374151}
+#authBox .st{font-size:13px;font-weight:600;color:#374151;margin-bottom:10px}
+#authBox .sg{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:46vh;overflow:auto;padding:2px}
+#authBox .sg button{margin:0;height:40px;font-size:13px}
+#authBox .sg button:hover{border-color:#d9582b;color:#d9582b}
+#authBox .sg .all{grid-column:1/-1;background:#fef3ee;border-color:#f6c9b6;color:#b8431a}
+#authBox .ld{grid-column:1/-1;font-size:12px;color:#9ca3af;padding:6px}
+#authBox .ch{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;padding:6px 6px 6px 12px;background:#f6f7f9;border:1px solid #e5e7eb;border-radius:8px;font-size:13px;color:#374151}
+#authBox .ch button{width:auto;height:28px;margin:0;padding:0 10px;font-size:12px}
 #authBox .er{min-height:18px;margin-top:8px;font-size:12.5px;color:#b91c1c}
 #authBox .or{margin:14px 0 0;font-size:12px;color:#9ca3af}
 #sbFoot{margin-top:auto;border-top:1px solid #e5e7eb;padding:6px 0 8px;display:flex;flex-direction:column}
@@ -1106,11 +1167,13 @@ body.viewer #t input[type=date]{pointer-events:none;border-color:transparent;bac
 body.viewer td.pmc{cursor:default}
 </style>
 <div id="authBox"><div class="ac"><img id="authLg" alt=""><h2>PM MONITORING</h2><div class="sb">Makkuraga Grup</div>
+<div id="authS1"><div class="st">Pilih site dulu</div><div class="sg" id="authSites"><div class="ld">Memuat daftar site…</div><button class="all" data-s="" onclick="authPick(this.dataset.s)">SEMUA SITE</button></div></div>
+<div id="authS2" style="display:none"><div class="ch"><span>Site: <b id="authChosen"></b></span><button onclick="authBack()">Ganti site</button></div>
 <input id="authPw" type="password" placeholder="Sandi" autocomplete="off" autocapitalize="characters" spellcheck="false">
 <div class="er" id="authEr"></div>
 <button class="pri" id="authGo">Masuk (Edit)</button>
 <div class="or">atau</div>
-<button id="authView">Masuk sebagai Pelihat</button></div></div>
+<button id="authView">Masuk sebagai Pelihat</button></div></div></div>
 <div id="authToast"></div>
 <script>
 /* ===== LOGIN: admin (sandi) = semua akses · pelihat = hanya lihat + Unduh PNG =====
@@ -1119,7 +1182,7 @@ body.viewer td.pmc{cursor:default}
  const H=6527535377110893,KEY='pmRole';
  const hs=(s,seed=0)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,ch;i<s.length;i++){ch=s.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
   h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)};
- const box=document.getElementById('authBox'),pw=document.getElementById('authPw'),er=document.getElementById('authEr'),toast=document.getElementById('authToast');
+ const box=document.getElementById('authBox'),pw=document.getElementById('authPw'),er=document.getElementById('authEr'),toast=document.getElementById('authToast'),S1=document.getElementById('authS1'),S2=document.getElementById('authS2');
  let role=null;try{role=localStorage.getItem(KEY)}catch(e){}
  if(role!=='admin'&&role!=='viewer')role=null;
  window.isAdmin=()=>role==='admin';
@@ -1134,9 +1197,11 @@ body.viewer td.pmc{cursor:default}
   b.textContent=role=='admin'?'Admin':'Pelihat'}
  function apply(){document.body.classList.toggle('viewer',role!=='admin');
   if(role){box.classList.remove('show');badge();try{draw()}catch(e){}}
-  else{box.classList.add('show');pw.value='';er.textContent='';setTimeout(()=>pw.focus(),50)}}
- function set(r){role=r;try{r?localStorage.setItem(KEY,r):localStorage.removeItem(KEY)}catch(e){}apply()}
+  else{box.classList.add('show');pw.value='';er.textContent='';S1.style.display='';S2.style.display='none'}}
+ function set(r){if(r){const sv=document.getElementById('authSite');if(sv&&window.setSiteQuiet)setSiteQuiet(sv.value)}role=r;try{r?localStorage.setItem(KEY,r):localStorage.removeItem(KEY)}catch(e){}apply()}
  function logout(){set(null)}
+ window.authPick=function(v){if(window.setSiteQuiet)setSiteQuiet(v);document.getElementById('authChosen').textContent=v||'SEMUA SITE';S1.style.display='none';S2.style.display='';pw.value='';er.textContent='';setTimeout(()=>pw.focus(),50)};
+ window.authBack=function(){S2.style.display='none';S1.style.display=''};
  function tryAdmin(){if(!pw.value){er.textContent='Isi sandi dulu.';return}
   if(hs('pmmkg|'+pw.value.trim().toUpperCase())===H)set('admin');else{er.textContent='Sandi salah.';pw.select()}}
  document.getElementById('authGo').onclick=tryAdmin;
@@ -1145,7 +1210,7 @@ body.viewer td.pmc{cursor:default}
  pw.addEventListener('input',()=>{const p=pw.selectionStart,u=pw.value.toUpperCase();if(u!==pw.value){pw.value=u;try{pw.setSelectionRange(p,p)}catch(x){}}});
  try{const lg=document.getElementById('lg');document.getElementById('authLg').src=lg&&lg.src?lg.src:document.querySelector('link[rel=icon]').href}catch(e){}
  /* penjaga: semua fungsi yang mengubah data diblok untuk pelihat */
- ['enqueue','saveKM','save','saveDay','lgDel','lgSave','pAdd','pDate','pDel','pClean','pPick','pTog','pmAsk','pmSure','pmGo','abAsk','abSure','abGo','pmSetPos','pmResetPos','undoKM','openD','clSv','clAll','mdCell','mdApply','mdAddRow','mdDraftSave','mdDelRow','mdPost'].forEach(n=>{
+ ['enqueue','saveNote','saveKM','save','saveDay','lgDel','lgSave','pAdd','pDate','pDel','pClean','pPick','pTog','pmAsk','pmSure','pmGo','abAsk','abSure','abGo','pmSetPos','pmResetPos','undoKM','openD','clSv','clAll','mdCell','mdApply','mdAddRow','mdDraftSave','mdDelRow','mdPost'].forEach(n=>{
   const o=window[n];if(typeof o!=='function')return;
   window[n]=function(){if(role!=='admin'){authDeny();return}return o.apply(this,arguments)}});
  document.addEventListener('focusin',e=>{if(role!=='admin'&&e.target&&e.target.matches&&e.target.matches('input.ki')){e.target.blur()}});
