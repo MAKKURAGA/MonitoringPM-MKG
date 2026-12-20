@@ -176,7 +176,8 @@ body.viewer .nti{pointer-events:none;border-color:transparent!important;backgrou
 #kr.row #upd .seg button{flex:1;height:26px;padding:0 6px;font-size:12px;white-space:nowrap}
 #kr.row #upd .seg b{margin-left:5px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--mu)}
 #kr.row #upd .seg button.on b{color:#b2431f}
-#kr.row #upd .lk{grid-column:1/-1;margin:0;height:24px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#kr.row #upd .lk{grid-column:1/-1;grid-row:1;margin:0;height:15px;line-height:13px;padding:0 8px;font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#kr.row #upd:has(.lk) .lbl,#kr.row #upd:has(.lk) .cnt{display:none}   /* tombol Kembali menggantikan baris judul: tinggi kartu tetap, KPI tidak ikut membesar */
 @media(max-width:760px){#kr.row{flex-direction:column;padding:10px 12px 0}#kr.row #upd{width:auto;justify-content:flex-start}}
 #siteSel{min-width:150px;font-weight:600}
 #mdmenu{position:fixed;z-index:30;background:#fff;border:1px solid var(--ln2);border-radius:4px;box-shadow:0 6px 18px #0002;display:flex;flex-direction:column;padding:4px}
