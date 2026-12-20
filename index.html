@@ -196,13 +196,20 @@ function setSiteQuiet(v){SITE=String(v||'').toUpperCase();try{localStorage.setIt
 function setSite(v){setSiteQuiet(v);f=-1;uf='';draw()}
 let _sg=null;
 function fillSites(){
+ if(window.authBadge)authBadge();
  if(!D)return;const s=new Set();
  ['DT','AB','LV','HR'].forEach(kk=>((D.rows||{})[kk]||[]).forEach(r=>{const l=String(r[C[kk].lok]==null?'':r[C[kk].lok]).trim().toUpperCase();if(l&&l!='?')s.add(l)}));
  if(SITE)s.add(SITE);
- const a=[...s].sort(),sig=a.join('|'),els=['siteSel','authSite'].map(i=>document.getElementById(i)).filter(Boolean);
- if(sig!==_sg){_sg=sig;const h='<option value="">SEMUA SITE</option>'+a.map(x=>`<option value="${x}">${x}</option>`).join('');els.forEach(e=>{e.innerHTML=h});const ab=document.getElementById('authSites');if(ab)ab.innerHTML=a.map(x=>`<button data-s="${x}" onclick="authPick(this.dataset.s)">${x}</button>`).join('')+'<button class="all" data-s="" onclick="authPick(this.dataset.s)">SEMUA SITE</button>'}
+ ((D&&D.sites)||[]).forEach(x=>{x=String(x).trim().toUpperCase();if(x)s.add(x)});
+ const a=[...s].sort(),sig=a.join('|'),els=['siteSel'].map(i=>document.getElementById(i)).filter(Boolean);
+ if(sig!==_sg){_sg=sig;const h=a.length===1?`<option value="">${a[0]}</option>`:'<option value="">SEMUA SITE</option>'+a.map(x=>`<option value="${x}">${x}</option>`).join('');els.forEach(e=>{e.innerHTML=h})}
  els.forEach(e=>{if(e.value!==SITE)e.value=SITE})}
 const API='https://script.google.com/macros/s/AKfycbxWzRsPDEzqFb33nZ1x7fCYm16kbbVPluz-p_t8BUV85BkVY9Kpl6VO0zaex2x8_Tca/exec';
+/* sandi PM: diverifikasi & dipakai menyaring data di SERVER (Code.gs). Disimpan di perangkat agar tidak login ulang. */
+let PW='';try{PW=localStorage.getItem('pmPw')||''}catch(e){}
+const bodyOf=b=>PW?Object.assign({pw:PW},b):b;
+function pmAuth(pw,nd){PW=pw||'';try{PW?localStorage.setItem('pmPw',PW):localStorage.removeItem('pmPw')}catch(e){}
+ setSiteQuiet('');f=-1;uf='';D=nd||undefined;fromCache=false;lastErr='';kvSet('data',nd||null)}
 
 /* ===== OFFLINE: cache data + antrean input ===== */
 const IDB={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{const r=indexedDB.open('pmdb',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))},
@@ -226,7 +233,7 @@ async function flush(){
  while(Q.length){
   let j;
   try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),45000);
-   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Q[0].body),signal:ctl.signal});clearTimeout(t);j=await r.json()}
+   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(bodyOf(Q[0].body)),signal:ctl.signal});clearTimeout(t);j=await r.json()}
   catch(e){break} /* jaringan putus/timeout: tetap di antrean, dicoba lagi nanti */
   Q.shift();kvSet('queue',Q);
   if(j&&j.error)bad.push(j.error)}
@@ -262,7 +269,7 @@ async function load_(silent,fresh){
  if(!D&&!silent)$('#t').innerHTML='<tbody><tr><td class="empty"><span class="spin"></span>Memuat data...</td></tr></tbody>';
  const my=rev;let txt='';
  try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),40000);
-  const r=await fetch(fresh?API+'?fresh=1&_='+Date.now():API,{signal:ctl.signal,cache:fresh?'no-store':'default'});clearTimeout(tm);txt=await r.text();const nd=JSON.parse(txt);if(nd.error)throw new Error('Apps Script: '+nd.error);
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({op:'data',pw:PW,fresh:fresh?1:0}),signal:ctl.signal});clearTimeout(tm);txt=await r.text();const nd=JSON.parse(txt);if(nd.error){if(/SANDI_SALAH|BUTUH_SANDI/.test(nd.error)&&window.authLogout){authLogout();return}throw new Error('Apps Script: '+nd.error)}
   if(Q.length||flushing||pend>0||my!==rev)return; /* ada input belum terkirim: jangan timpa */
   D=nd;fromCache=false;lastErr='';kvSet('data',D);lastSync=new Date().toTimeString().slice(0,8);draw();netUI()}
  catch(e){
@@ -427,7 +434,7 @@ function mdPost(body){
    if(Q.length)throw new Error('Masih ada input PM yang menunggu kirim. Tunggu sampai tersinkron, lalu coba lagi.');
    body.opId=uid();
    const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),45000);
-   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body),signal:ctl.signal});clearTimeout(tm);
+   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(bodyOf(body)),signal:ctl.signal});clearTimeout(tm);
    const j=await r.json();if(j.error)throw new Error(j.error)}
   catch(e){alert('Gagal menyimpan: '+(e.message||e))}
   finally{_mdN--;if(!_mdN)await load(true,true)}});
@@ -1124,6 +1131,13 @@ try{if(localStorage.getItem('pmMini'))document.body.classList.add('mini')}catch(
 #authBox h2{margin:10px 0 2px;font-size:18px;color:#1f2937}
 #authBox .sb{font-size:12.5px;color:#6b7280;margin-bottom:18px}
 #authBox input{width:100%;box-sizing:border-box;height:42px;padding:0 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;text-align:center;letter-spacing:2px}
+#authBox .pw{position:relative}
+#authBox .pw input{padding:0 44px}
+#authBox button.eye{position:absolute;right:4px;top:4px;width:34px;height:34px;margin:0;padding:0;border:0;background:transparent;color:#6b7280;display:flex;align-items:center;justify-content:center;border-radius:6px}
+#authBox button.eye:hover{color:#111;background:#f3f4f6}
+#authBox button.eye svg{width:20px;height:20px;pointer-events:none}
+#authBox button.eye .off{display:none}
+#authBox button.eye.on .off{display:block}#authBox button.eye.on .on{display:none}
 #authBox input:focus{outline:2px solid #d9582b55;border-color:#d9582b}
 #authBox button{width:100%;height:42px;margin-top:10px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid #cbd5e1;background:#fff;color:#374151}
 #authBox button.pri{background:#d9582b;border-color:#d9582b;color:#fff}
@@ -1139,7 +1153,7 @@ try{if(localStorage.getItem('pmMini'))document.body.classList.add('mini')}catch(
 #authBox .er{min-height:18px;margin-top:8px;font-size:12.5px;color:#b91c1c}
 #authBox .or{margin:14px 0 0;font-size:12px;color:#9ca3af}
 #sbFoot{margin-top:auto;border-top:1px solid #e5e7eb;padding:6px 0 8px;display:flex;flex-direction:column}
-#sbFoot #roleBadge{margin:4px 16px 6px;font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:999px;background:#fef3ee;color:#b8431a;border:1px solid #f6c9b6;text-align:center;align-self:flex-start}
+#sbFoot #roleBadge{margin:4px 16px 6px;max-width:calc(100% - 32px);box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;line-height:1.35;font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:12px;background:#fef3ee;color:#b8431a;border:1px solid #f6c9b6;text-align:left;align-self:flex-start}
 #sbFoot button{width:100%;height:38px;padding:0 16px;border:0;border-radius:0;background:transparent;color:#111!important;font-weight:500;text-align:left;justify-content:flex-start;display:flex;align-items:center;cursor:pointer}
 #sbFoot button:hover{background:#f3f4f6;color:#000!important}
 #sbFoot .ni{display:none;font-size:16px}
@@ -1167,24 +1181,23 @@ body.viewer #t input[type=date]{pointer-events:none;border-color:transparent;bac
 body.viewer td.pmc{cursor:default}
 </style>
 <div id="authBox"><div class="ac"><img id="authLg" alt=""><h2>PM MONITORING</h2><div class="sb">Makkuraga Grup</div>
-<div id="authS1"><div class="st">Pilih site dulu</div><div class="sg" id="authSites"><div class="ld">Memuat daftar site…</div><button class="all" data-s="" onclick="authPick(this.dataset.s)">SEMUA SITE</button></div></div>
-<div id="authS2" style="display:none"><div class="ch"><span>Site: <b id="authChosen"></b></span><button onclick="authBack()">Ganti site</button></div>
-<input id="authPw" type="password" placeholder="Sandi" autocomplete="off" autocapitalize="characters" spellcheck="false">
+<div id="authS2">
+<div class="st">Masuk dengan sandi site Anda</div>
+<div class="pw"><input id="authPw" type="password" placeholder="Sandi" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="button" class="eye" id="authEye" aria-label="Tampilkan sandi" title="Tampilkan / sembunyikan sandi"><svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.5 10.5 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.8 9.8 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/></svg></button></div>
 <div class="er" id="authEr"></div>
 <button class="pri" id="authGo">Masuk (Edit)</button>
 <div class="or">atau</div>
-<button id="authView">Masuk sebagai Pelihat</button></div></div></div>
+<button id="authView">Masuk sebagai Pelihat (hanya lihat)</button></div></div></div>
 <div id="authToast"></div>
 <script>
-/* ===== LOGIN: admin (sandi) = semua akses · pelihat = hanya lihat + Unduh PNG =====
-   CATATAN: ini pembatas tampilan di browser, BUKAN keamanan server. Lihat catatan di balasan. */
+/* ===== LOGIN: sandi (dicek SERVER) = edit unit sesuai ATURAN sandi · pelihat = hanya lihat + Unduh PNG =====
+   Penyaringan data & penolakan edit dijalankan di Code.gs, bukan di browser. */
 (function(){
- const H=6527535377110893,KEY='pmRole';
- const hs=(s,seed=0)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,ch;i<s.length;i++){ch=s.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
-  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)};
- const box=document.getElementById('authBox'),pw=document.getElementById('authPw'),er=document.getElementById('authEr'),toast=document.getElementById('authToast'),S1=document.getElementById('authS1'),S2=document.getElementById('authS2');
+ const KEY='pmRole';
+  const box=document.getElementById('authBox'),pw=document.getElementById('authPw'),er=document.getElementById('authEr'),toast=document.getElementById('authToast');
  let role=null;try{role=localStorage.getItem(KEY)}catch(e){}
  if(role!=='admin'&&role!=='viewer')role=null;
+ if(role==='admin'&&!PW)role=null; /* status admin lama tanpa sandi tersimpan: wajib login ulang */
  window.isAdmin=()=>role==='admin';
  let tt;window.authDeny=function(){toast.textContent='Mode Pelihat: tidak bisa mengubah data. Keluar lalu masuk dengan sandi untuk edit.';toast.style.display='block';clearTimeout(tt);tt=setTimeout(()=>toast.style.display='none',2800)};
  function badge(){let b=document.getElementById('roleBadge');
@@ -1194,18 +1207,28 @@ body.viewer td.pmc{cursor:default}
    const o=document.createElement('button');o.id='authOut';o.title='Keluar / ganti akun';o.innerHTML='<b class="ni"><svg class="sbi" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></b><span class="nl"><svg class="sbi" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>Keluar</span>';o.onclick=logout;
    if(png){png.innerHTML='<b class="ni"><svg class="sbi" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></b><span class="nl"><svg class="sbi" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Unduh PNG</span>';ft.appendChild(png)}
    ft.appendChild(o);ft.insertBefore(b,ft.firstChild);as.appendChild(ft)}
-  b.textContent=role=='admin'?'Admin':'Pelihat'}
+  const at=D&&D.aturan?String(D.aturan):'';b.textContent=role=='admin'?('Edit'+(at?' · '+at:'')):'Pelihat · lihat saja';b.title=role=='admin'?('Hak edit: '+(at||'-')):'Hanya melihat (semua site)'}
+ window.authBadge=()=>{if(role)try{badge()}catch(e){}};
  function apply(){document.body.classList.toggle('viewer',role!=='admin');
   if(role){box.classList.remove('show');badge();try{draw()}catch(e){}}
-  else{box.classList.add('show');pw.value='';er.textContent='';S1.style.display='';S2.style.display='none'}}
- function set(r){if(r){const sv=document.getElementById('authSite');if(sv&&window.setSiteQuiet)setSiteQuiet(sv.value)}role=r;try{r?localStorage.setItem(KEY,r):localStorage.removeItem(KEY)}catch(e){}apply()}
- function logout(){set(null)}
- window.authPick=function(v){if(window.setSiteQuiet)setSiteQuiet(v);document.getElementById('authChosen').textContent=v||'SEMUA SITE';S1.style.display='none';S2.style.display='';pw.value='';er.textContent='';setTimeout(()=>pw.focus(),50)};
- window.authBack=function(){S2.style.display='none';S1.style.display=''};
- function tryAdmin(){if(!pw.value){er.textContent='Isi sandi dulu.';return}
-  if(hs('pmmkg|'+pw.value.trim().toUpperCase())===H)set('admin');else{er.textContent='Sandi salah.';pw.select()}}
+  else{box.classList.add('show');pw.value='';pw.type='password';const ey=document.getElementById('authEye');if(ey)ey.classList.remove('on');er.textContent='';setTimeout(()=>{try{pw.focus()}catch(e){}},50)}}
+ function set(r){role=r;try{r?localStorage.setItem(KEY,r):localStorage.removeItem(KEY)}catch(e){}apply();if(r==='viewer')try{load(false,true)}catch(e){}}
+ function logout(){pmAuth('',null);set(null)}
+ window.authLogout=logout;
+  async function tryAdmin(){const v=pw.value.trim().toUpperCase(),go=document.getElementById('authGo');
+  if(!v){er.textContent='Isi sandi dulu.';return}
+  go.disabled=true;go.textContent='Memeriksa…';er.textContent='';
+  try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),30000);
+   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({op:'data',pw:v,fresh:1}),signal:ctl.signal});clearTimeout(t);
+   const j=await r.json();
+   if(j.error){er.textContent=/SANDI_SALAH/.test(j.error)?'Sandi salah.':/TERLALU_BANYAK/.test(j.error)?'Terlalu banyak sandi salah. Coba lagi 15 menit lagi.':'Gagal: '+String(j.error).slice(0,120)+' (Code.gs sudah diperbarui?)';pw.select();return}
+   if(j.role!=='admin'){er.textContent='Server belum memakai aturan sandi. Perbarui Code.gs dulu.';return}
+   pmAuth(v,j);set('admin')}
+  catch(e){er.textContent=navigator.onLine?'Gagal menghubungi server. Coba lagi.':'Masuk dengan sandi butuh internet.'}
+  finally{go.disabled=false;go.textContent='Masuk (Edit)'}}
  document.getElementById('authGo').onclick=tryAdmin;
- document.getElementById('authView').onclick=()=>set('viewer');
+ document.getElementById('authEye').onclick=function(){const sh=pw.type==='password';pw.type=sh?'text':'password';this.classList.toggle('on',sh);this.setAttribute('aria-label',sh?'Sembunyikan sandi':'Tampilkan sandi');pw.focus()};
+ document.getElementById('authView').onclick=()=>{pmAuth('',null);set('viewer')};
  pw.addEventListener('keydown',e=>{if(e.key==='Enter')tryAdmin()});
  pw.addEventListener('input',()=>{const p=pw.selectionStart,u=pw.value.toUpperCase();if(u!==pw.value){pw.value=u;try{pw.setSelectionRange(p,p)}catch(x){}}});
  try{const lg=document.getElementById('lg');document.getElementById('authLg').src=lg&&lg.src?lg.src:document.querySelector('link[rel=icon]').href}catch(e){}
