@@ -111,6 +111,7 @@ td.empty{padding:40px;height:auto;color:var(--mu);text-align:center}
 #pmtip b{font-weight:700}#pmtip .tn{color:#555;font-size:11px}
 .hs{height:150px;overflow-y:auto;border:1px solid var(--ln);border-radius:3px;padding:0 10px;-webkit-overflow-scrolling:touch}
 .hr{display:grid;grid-template-columns:30px 88px 1fr auto;gap:8px;padding:8px 0;border-bottom:1px dashed var(--ln);align-items:baseline}.hr:last-child{border-bottom:0}
+.hi{border-bottom:1px dashed var(--ln)}.hi:last-child{border-bottom:0}.hi>.hr{border-bottom:0}
 .hn{color:var(--ac);font-weight:700}.hk{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* HP */
 @media(max-width:760px){
@@ -188,6 +189,9 @@ body.viewer .nti{pointer-events:none;border-color:transparent!important;backgrou
 <div id="m"><div id="f"></div></div>
 <script>
 const UP=v=>String(v==null?'':v).toUpperCase();
+/* urutan khusus tab Dump Truck: WT 07, 08, 09 lalu MH 816, 817 paling atas; unit lain tetap berurutan seperti biasa */
+const PIN_DT=[/^WT\s*0*7\b/i,/^WT\s*0*8\b/i,/^WT\s*0*9\b/i,/^MH\s*816\b/i,/^MH\s*817\b/i],
+ pinR=(kk,id)=>{if(kk!='DT')return 99;const i=PIN_DT.findIndex(r=>r.test(String(id==null?'':id).trim()));return i<0?99:i};
 /* ===== SITE: tampilan dibatasi ke site yang dipilih (filter tampilan, bukan keamanan server) ===== */
 let SITE='';try{SITE=(localStorage.getItem('pmSite')||'').toUpperCase()}catch(e){}
 const siteOk=l=>!SITE||String(l==null?'':l).trim().toUpperCase()===SITE,
@@ -295,7 +299,7 @@ function draw(){
  $('#cards').innerHTML=[3,2,1,0].map(i=>{const p=act.length?Math.round(cnt[i]/act.length*100):0;return `<button class="sm k${i}${f==i?' act':''}${cnt[i]?'':' z'}" style="--c:${CL[i]}" onclick="f=f==${i}?-1:${i};draw()"><span class="sl"><i></i>${LB[i]}</span><span class="kv"><b>${cnt[i]}</b><span class="pc">${p}%</span></span><span class="pb"><i style="width:${p}%"></i></span></button>`}).join('');
  const nd=act.filter(x=>!dayInfo(x.r,c)),sd=nd.filter(x=>(dAgo(x.r[c.tgl])??1)<=0).length;
  $('#upd').innerHTML='<span class="lbl">Update '+c.u+' hari ini</span><div class="seg">'+[['','Semua',act.length],['B','Belum',nd.length-sd],['S','Sudah',sd]].map(([v,l,n])=>`<button class="${uf==v?'on':''}" onclick="uf='${v}';draw()">${l}<b>${n}</b></button>`).join('')+'</div>';$('#kr').classList.add('row');
- const rows=all.filter(x=>(!x.off||(f<0&&!uf))&&(f<0||x.s==f)&&(!uf||(!dayInfo(x.r,c)&&((dAgo(x.r[c.tgl])??1)<=0)==(uf=='S')))&&[x.r[c.id],x.r[c.tipe],x.r[c.lok],...XC_V(x.r[c.id])].join(' ').toLowerCase().includes(q)).sort((a,b)=>(a.off-b.off)||(k=='AB'?jCmp(a.r[c.id],b.r[c.id]):0)||(k=='LV'?0:String(a.r[c.id]).localeCompare(String(b.r[c.id]),'id',{numeric:true})));
+ const rows=all.filter(x=>(!x.off||(f<0&&!uf))&&(f<0||x.s==f)&&(!uf||(!dayInfo(x.r,c)&&((dAgo(x.r[c.tgl])??1)<=0)==(uf=='S')))&&[x.r[c.id],x.r[c.tipe],x.r[c.lok],...XC_V(x.r[c.id])].join(' ').toLowerCase().includes(q)).sort((a,b)=>(a.off-b.off)||(pinR(k,a.r[c.id])-pinR(k,b.r[c.id]))||(k=='AB'?jCmp(a.r[c.id],b.r[c.id]):0)||(k=='LV'?0:String(a.r[c.id]).localeCompare(String(b.r[c.id]),'id',{numeric:true})));
  const esc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;'),e=v=>v===''||v==null?'<span class="nil">—</span>':v,ng=c.nm.length;
  const head='<thead><tr>'+['No','Tipe','ID Unit','Lokasi',...XC_H(),'Update '+c.u,'Actual '+c.u].map((x,i)=>`<th rowspan="2"${/^Actual/.test(x)?' class="n"':''}>${x}</th>`).join('')+c.nm.map(x=>`<th colspan="2" class="g gl">${x}</th>`).join('')+'<th rowspan="2" class="gl">Catatan</th>'+XP_H()+'<th rowspan="2">Status</th></tr><tr>'+c.nm.map(()=>'<th class="sub gl n">To Run</th><th class="sub n">Next</th>').join('')+'</tr></thead>';
  let offN=rows.filter(x=>x.off).length,hdOff=false;const body=rows.map(({r,s,off},ix)=>{const dy=dayInfo(r,c);const dv=off&&!hdOff?(hdOff=true,'<tr class="offh"><td colspan="'+(7+XN()+2*ng)+'">Out Site · '+offN+' Unit · Riwayat PM Tetap Tersimpan</td></tr>'):'';return dv+`<tr${off?' class="off"':''}><td style="text-align:center;color:#94a3b8">${ix+1}</td><td>${e(UP(r[c.tipe]))}</td><td class="idc" onclick="openF('${String(r[c.id]).replace(/'/g,"\\'")}')" title="Klik untuk riwayat KM / History PM"><b>${r[c.id]}</b></td><td>${e(UP(r[c.lok]))}</td>${xCells(r[c.id])}${dy?dUpd(dy):`<td>${ub(r[c.tgl])}</td><td class="n" style="text-align:center" onclick="event.stopPropagation()"><input class="ki"${off?' disabled':''} type="number" step="any" inputmode="decimal" placeholder="—" data-id="${esc(r[c.id]).replace(/"/g,'&quot;')}" value="${esc(r[c.act])}" onfocus="this.select()" onkeydown="kmKey(event,this)" onchange="saveKM(this)"></td>`}`+
@@ -652,7 +656,7 @@ function dtTab(id,t,sel,mode){
   if(sel===i){
    if(mode=='edit')extra=`<div style="display:flex;gap:6px;align-items:center;padding:6px 0 10px;flex-wrap:wrap"><input type="date" id="le_d" value="${tg}" style="flex:1;min-width:130px;width:auto"><input type="number" step="any" id="le_k" value="${ac===''||ac==null?'':ac}" style="width:105px">${isPM&&k=='AB'?`<select id="le_j" style="width:100px">${jo(x[7]||x[5])}</select>`:''}${isPM?`<input type="text" id="le_c" maxlength="300" placeholder="Catatan" value="${esc(x[8]).replace(/"/g,'&quot;')}" style="flex:1 1 100%;width:100%">`:''}<button class="lk" onclick="lgSave('${q}','${t}',${i})">Simpan</button><button class="lk" onclick="dtTab('${q}','${t}',${i})">Batal</button></div>`;
    else extra=`<div style="display:flex;gap:6px;padding:6px 0 10px"><button class="lk" onclick="dtTab('${q}','${t}',${i},'edit')">✎ Edit</button><button class="lk" style="color:#b91c1c;border-color:#fca5a5;background:#fff1f2" onclick="lgDel('${q}','${t}',${i})">🗑 Hapus</button></div>`}
-  return `<div${sel===i?` class="lgsel" data-id="${id.replace(/"/g,'&quot;')}" data-t="${t}" data-mode="${mode||'menu'}"`:''} style="${sel===i?'background:#fff7ed;margin:0 -10px;padding:0 10px':''}"><div class="hr" style="cursor:pointer" onclick="dtTab('${q}','${t}',${sel===i&&!mode?-1:i})">${main}</div>${nt}${extra}</div>`};
+  return `<div class="hi${sel===i?' lgsel':''}"${sel===i?` data-id="${id.replace(/"/g,'&quot;')}" data-t="${t}" data-mode="${mode||'menu'}"`:''} style="${sel===i?'background:#fff7ed;margin:0 -10px;padding:0 10px':''}"><div class="hr" style="cursor:pointer" onclick="dtTab('${q}','${t}',${sel===i&&!mode?-1:i})">${main}</div>${nt}${extra}</div>`};
  const body=L.length?L.map(rowH).join(''):empty(t=='pm'?'Belum ada riwayat PM':(fl&&L0.length?'Tidak ada riwayat KM pada bulan ini':'Belum ada riwayat KM'));
  const mb=t=='km'?`<div style="display:flex;align-items:center;gap:8px;margin-top:10px"><span class="lbl">Bulan</span><input type="month" value="${lgM}" onchange="lgMonth('${q}',this.value)" style="width:150px;height:32px"><span class="cnt">${L.length} catatan${fl?' · total '+L0.length:''}</span></div>`:'';
  const on='background:#d95a2b;color:#fff;border-color:#d95a2b',tb=(key,label,n)=>`<button class="lk" style="${t==key?on:''}" onclick="dtTab('${q}','${key}')">${label} (${n})</button>`;
@@ -998,7 +1002,7 @@ async function clSv(i){const r=HRW[i],items={};let nok=0,bad=null;
 function exportPNG(){
  if(!D||k=='H'||k=='M')return;
  if(k=='P')return exportPlanPNG();
- const hr=k=='HR',c=C[k],byId=(a,b)=>(k=='AB'?jCmp(a.r[c.id],b.r[c.id]):0)||(k=='LV'?0:String(a.r[c.id]).localeCompare(String(b.r[c.id]),'id',{numeric:true}));
+ const hr=k=='HR',c=C[k],byId=(a,b)=>(pinR(k,a.r[c.id])-pinR(k,b.r[c.id]))||(k=='AB'?jCmp(a.r[c.id],b.r[c.id]):0)||(k=='LV'?0:String(a.r[c.id]).localeCompare(String(b.r[c.id]),'id',{numeric:true}));
  const all=hr?RW('HR').filter(r=>!unitOff(r[c.id])).map(r=>{const di=hrInfo(r);return{r,di,s:di.s}}):RW(k).filter(r=>!unitOff(r[c.id])).map(r=>({r,s:st(r,c)}));
  const list=all.slice().sort(byId);list.forEach((x,i)=>{x.no=i+1});
  if(!list.length){alert('Tidak ada data unit di '+T[k]+'.');return}
